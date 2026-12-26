@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#c8161d">
+<title>Painel de acessos · Rio Beach Safe</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/img/icon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel.css?v=1">
+</head>
+<body>
+<header class="topo">
+  <div class="faixa">
+    <img src="../assets/img/brasao-cbmerj.webp" alt="Brasão do CBMERJ" width="58" height="58">
+    <div class="nome"><b>Rio Beach Safe</b><span>Acessos pelo QR Code</span></div>
+    <div class="acoes">
+      <button type="button" id="copiar">Copiar link</button>
+      <button type="button" id="imprimir">Salvar em PDF</button>
+    </div>
+  </div>
+</header>
+<main id="painel" aria-live="polite"><p class="aviso">Carregando os acessos…</p></main>
+<div id="dica" role="status" hidden></div>
+<script src="../js/acessos-config.js?v=3.4"></script>
+<script src="mapa-rj.js?v=1"></script>
+<script src="painel.js?v=1"></script>
+</body>
+</html>

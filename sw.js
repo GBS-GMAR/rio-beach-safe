@@ -1,8 +1,8 @@
 /* Service worker – deixa o app disponível offline após o primeiro acesso.
    Ao publicar uma nova versão, mude o número de CACHE abaixo. */
-const CACHE = 'rio-beach-safe-v9';
+const CACHE = 'rio-beach-safe-v10';
 const ASSETS = [
-  './', 'index.html', 'css/style.css?v=3.3', 'js/app.js?v=3.3', 'js/i18n.js?v=3.3', 'manifest.webmanifest',
+  './', 'index.html', 'css/style.css?v=3.4', 'js/app.js?v=3.4', 'js/i18n.js?v=3.4', 'js/acessos-config.js?v=3.4', 'js/acessos.js?v=3.4', 'manifest.webmanifest',
   'assets/img/logo-projeto-rio-beach-safe.webp', 'assets/img/boia-rio-beach-safe-guarda-vidas.webp',
   'assets/img/boia-rio-beach-safe.webp', 'assets/img/brasao-cbmerj.webp',
   'assets/img/bandeira-vermelha.webp', 'assets/img/bandeira-amarela.webp', 'assets/img/bandeira-verde.webp', 'assets/img/bandeira-roxa.webp',
@@ -20,6 +20,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // fontes, VLibras: direto da rede
+  if (url.pathname.includes('/painel/')) return; // painel de acessos: sempre direto da rede
   // HTML/JS/CSS: rede primeiro (pega atualizações), cache como reserva
   if (e.request.mode === 'navigate' || /\.(js|css|html)$/.test(url.pathname) || url.pathname.endsWith('/')) {
     // cache: 'no-cache' = sempre confere no servidor se há versão nova (evita mostrar a versão antiga após uma publicação)
