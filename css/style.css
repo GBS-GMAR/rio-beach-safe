@@ -404,3 +404,18 @@ h1, h2, h3, .title { letter-spacing: 0; }
 
 /* V3.3 (16/11/2026): tradução em inglês, menor, abaixo de "Aproveite a praia com segurança" */
 .lines-title i { display: block; font-style: normal; color: #fff; font-weight: 700; font-size: clamp(14px, 3.9vw, 17px); letter-spacing: .01em; margin-top: 4px; opacity: .95; }
+
+/* V3.5: pergunta opcional "Em que praia você está?" no menu */
+.praia { margin-top: 18px; padding: 16px; border: 2px solid rgba(255,255,255,.9); border-radius: 20px; background: rgba(255,255,255,.12); text-align: center; }
+.praia h2 { font-size: 19px; line-height: 1.15; font-weight: 800; color: #fff; text-transform: none; letter-spacing: 0; margin-bottom: 12px; }
+.praia-aviso { margin: -4px 0 12px; font-size: 14px; line-height: 1.4; }
+.praia-gps { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 10px 14px; border: 0; border-radius: 14px; background: #fff; color: #a5121a; font-weight: 700; font-size: 16px; cursor: pointer; }
+.praia-gps svg { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.praia-gps:disabled { opacity: .75; }
+.praia select { width: 100%; min-height: 48px; margin-top: 10px; padding: 0 40px 0 14px; border: 2px solid rgba(255,255,255,.9); border-radius: 14px; color: #fff; font: 600 16px var(--font-body); -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  background: #a5121a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 18px; }
+[dir=rtl] .praia select { padding: 0 14px 0 40px; background-position: left 14px center; }
+.praia select option, .praia select optgroup { color: #1a1a1a; background: #fff; }
+.praia-nota { margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
+.praia-nota.alerta { font-weight: 700; color: #ffe27a; }
+.praia.ok p { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.4; }

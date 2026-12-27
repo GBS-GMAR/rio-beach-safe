@@ -4,7 +4,7 @@
   'use strict';
   var NO_AR = '2026-10-17';             // dia em que o site entrou no ar
   var alvo = document.getElementById('painel'), dica = document.getElementById('dica');
-  var dados = null, dias = 30;
+  var dados = null, dias = 30, zona = '';
   var EXEMPLO = window.RBS_EXEMPLO || null;   // só existe na demonstração local, nunca no site
 
   /* ── ajudas ── */
@@ -51,7 +51,7 @@
   window.MAPA_RJ.m.forEach(function (m) { MUN[norm(m.n)] = m; if (m.o) ORLA[m.o - 1] = m; });
   var APELIDO = { 'buzios': 'armacao dos buzios', 'parati': 'paraty', 'campos': 'campos dos goytacazes', 'itabapoana': 'sao francisco de itabapoana' };
   var ehRJ = function (l) { return norm(l.uf) === 'rio de janeiro' && (!l.pais || norm(l.pais) === 'brasil' || norm(l.pais) === 'brazil'); };
-  function municipio(l) { if (!ehRJ(l)) return null; var c = norm(l.cidade); return MUN[APELIDO[c] || c] || null; }
+  function municipio(l) { if (l.pcid && MUN[norm(l.pcid)]) return MUN[norm(l.pcid)]; if (!ehRJ(l)) return null; var c = norm(l.cidade); return MUN[APELIDO[c] || c] || null; }
 
   /* ── peças ── */
   function barras(lista, vazio, rot) {
@@ -113,6 +113,57 @@
     return '<svg viewBox="-14 -14 ' + (M.w + 28) + ' ' + (M.h + 28) + '" role="group" aria-label="Mapa do estado do Rio de Janeiro com os acessos por município">' + s + '</svg>';
   }
 
+  /* ── capital: zonas, praias e bairros ── */
+  var CAP = 'Rio de Janeiro', PR = window.RBS_PRAIAS, PONTO = {};
+  PR.c[0].p.forEach(function (p) { var k = 2 + 2 * Math.floor((p.length - 2) / 4); PONTO[p[0]] = [p[k], p[k + 1]]; });
+  PR.b.forEach(function (b) { PONTO['b:' + b[0]] = [b[2], b[3]]; });
+  function mapaCapital(lugares) {
+    var C = window.MAPA_CAPITAL, mx = Math.max.apply(null, lugares.map(function (p) { return p.n; }).concat(1)), postos = [];
+    // enquadra a cidade toda ou só a zona escolhida, sempre na mesma proporção
+    var q4 = [0, 0, C.w, C.h];
+    if (zona) { q4 = [1e9, 1e9, -1e9, -1e9]; C.b.forEach(function (b) { if (PR.z[b.z] !== zona || b.n === 'Paquetá') return; (b.d.match(/[\d.-]+ [\d.-]+/g) || []).forEach(function (t) { var a = t.split(' '); q4 = [Math.min(q4[0], a[0]), Math.min(q4[1], a[1]), Math.max(q4[2], a[0]), Math.max(q4[3], a[1])]; }); }); }
+    var prop = (C.h + 44) / (C.w + 130), vw = Math.max((q4[2] - q4[0]) * 1.12 + 40, ((q4[3] - q4[1]) * 1.12 + 20) / prop), vh, vx, vy, e;
+    if (!zona) vw = C.w + 130; vh = vw * prop; vx = zona ? (q4[0] + q4[2]) / 2 - vw * .47 : -14; vy = zona ? (q4[1] + q4[3]) / 2 - vh / 2 : -14; e = vw / (C.w + 130);
+    var fonte = (innerWidth <= 860 ? 34 : 21) * e;
+    var s = C.b.map(function (b) { return '<path class="mun' + (zona && PR.z[b.z] === zona ? ' z' : '') + '" d="' + b.d + '"/>'; }).join('');
+    lugares = lugares.filter(function (p) { return p.pt; });
+    lugares.forEach(function (p) {
+      p.x = (p.pt[1] - C.x0) * C.cos * C.k; p.y = (C.y1 - p.pt[0]) * C.k; p.raio = (6 + 24 * Math.sqrt(p.n / mx)) * e;
+      s += '<circle class="bolha' + (p.bairro ? ' ba' : '') + '" tabindex="0" role="img" aria-label="' + esc(p.r + ': ' + vezes(p.n)) + '" data-t="' + esc(p.r + ', ' + p.z) + '" data-n="' + vezes(p.n) + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.raio.toFixed(1) + '"/>';
+    });
+    lugares.slice(0, 9).forEach(function (p) {
+      var nome = p.r.replace(/ \(.*/, ''), w = nome.length * fonte * .66, q = [
+        { x: p.x + p.raio + 5 * e, y: p.y + fonte * .35 }, { x: p.x + p.raio * .8 + 4 * e, y: p.y + p.raio * .5 + fonte * .8 }, { x: p.x - w / 2, y: p.y + p.raio + fonte }, { x: p.x - w * .15, y: p.y + p.raio + fonte }, { x: p.x - w * .85, y: p.y + p.raio + fonte }, { x: p.x - p.raio - 5 * e - w, y: p.y + fonte * .35 }, { x: p.x - w / 2, y: p.y - p.raio - 7 * e }, { x: p.x - w * .8, y: p.y + p.raio + fonte * 2 }
+      ].filter(function (c) {
+        return c.x > vx + 4 * e && c.x + w < vx + vw - 4 * e && c.y < vy + vh - 4 * e && c.y - fonte > vy &&
+          !postos.some(function (o) { return Math.abs(o.y - c.y) < fonte * 1.1 && c.x < o.x + o.w + 8 * e && o.x < c.x + w + 8 * e; }) &&
+          !lugares.some(function (o) { return o !== p && o.x + o.raio > c.x && o.x - o.raio < c.x + w && o.y + o.raio > c.y - fonte * .8 && o.y - o.raio < c.y + 3; });
+      })[0];
+      if (!q) return; q.w = w; postos.push(q);
+      s += '<text pointer-events="none" x="' + q.x.toFixed(0) + '" y="' + q.y.toFixed(0) + '">' + esc(nome) + '</text>';
+    });
+    return '<svg style="--e:' + e.toFixed(3) + '" viewBox="' + [vx, vy, vw, vh].map(function (v) { return v.toFixed(1); }).join(' ') + '" role="group" aria-label="Mapa da cidade do Rio de Janeiro com os acessos por praia e bairro">' + s + '</svg>';
+  }
+  function secaoPraias(ls, total) {
+    var disse = ls.filter(function (l) { return l.praia || l.bairro; }), nd = soma(disse), foraP = soma(ls.filter(function (l) { return l.como && !l.praia && !l.bairro; }));
+    var h = '<section class="cartao"><h2>Em que praia a pessoa está</h2><p class="sub">' + (nd ? num(nd) + ' de ' + vezes(total) + ' (' + Math.round(nd / total * 100) + '%) informaram onde estão, pelo botão de localização ou pela lista do site.' : 'Ninguém informou a praia neste período. A resposta é opcional.') + (foraP ? ' Outros ' + num(foraP) + ' disseram que não estão na praia ou estão longe da orla.' : '') + '</p>';
+    if (!nd) return h + '</section>';
+    var cap = disse.filter(function (l) { return norm(l.pcid) === norm(CAP); }), porZ = {};
+    cap.forEach(function (l) { porZ[l.zona] = (porZ[l.zona] || 0) + l.n; });
+    h += '<h3>Cidade do Rio de Janeiro</h3><div class="periodo zonas" role="group" aria-label="Zona da cidade">' + [['', 'Cidade toda', soma(cap)]].concat(PR.z.map(function (z) { return [z, z, porZ[z] || 0]; })).map(function (z) {
+      return '<button type="button" data-zona="' + z[0] + '" aria-pressed="' + (zona === z[0]) + '">' + z[1] + ' <b>' + num(z[2]) + '</b></button>';
+    }).join('') + '</div>';
+    var m = {}; cap.forEach(function (l) {
+      if (zona && l.zona !== zona) return;
+      var k = l.praia || 'b:' + l.bairro; m[k] = m[k] || { r: l.praia || l.bairro + ' (bairro)', z: l.zona, bairro: !l.praia, pt: PONTO[k], n: 0 }; m[k].n += l.n;
+    });
+    var lug = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.n - a.n || a.r.localeCompare(b.r); });
+    h += '<div class="ondecol"><div><div class="mapa cid">' + mapaCapital(lug) + '</div><p class="chave"><span><i></i>Praia</span><span><i class="ba"></i>Bairro fora da orla</span></p></div><div>' + barras(resumeCauda(lug, 14), 'Nenhuma resposta nesta zona.', 190) + '</div></div>';
+    var outras = agrupa(disse.filter(function (l) { return l.praia && norm(l.pcid) !== norm(CAP); }), function (l) { return l.praia.indexOf(l.pcid) < 0 ? l.praia + ', ' + l.pcid : l.praia; });
+    h += '<h3 class="mais">Outras cidades da orla</h3>' + barras(resumeCauda(outras, 12), 'Nenhuma resposta de outras cidades neste período.', 300);
+    return h + tabela(['Local', 'Acessos'], agrupa(disse, function (l) { return (l.praia || l.bairro) + ', ' + l.pcid + (l.zona ? ' (' + l.zona + ')' : ''); }).map(function (p) { return [p.r, num(p.n)]; })) + '</section>';
+  }
+
   /* ── tela ── */
   function desenha() {
     var hoje = hojeBR(), todas = dados.linhas, inicioCont = todas.reduce(function (m, l) { return l.dia < m ? l.dia : m; }, hoje);
@@ -170,10 +221,12 @@
     var porMun = Object.keys(pm).map(function (x) { return pm[x]; }).sort(function (a, b) { return b.n - a.n; });
     var naOrla = ORLA.map(function (m) { return { r: m.n.replace('São Francisco de', 'S. Francisco de'), n: pm[m.n] ? pm[m.n].n : 0 }; }), zero = naOrla.filter(function (o) { return !o.n; }).length;
     var interior = soma(porMun.filter(function (p) { return !p.m.o; }));
-    html += '<section class="cartao"><h2>Onde o QR Code está sendo aberto</h2><p class="sub">' + (zero ? (zero === 1 ? '1 dos 20 municípios da orla ainda não aparece' : zero + ' dos 20 municípios da orla ainda não aparecem') + ' neste período.' : 'Todos os 20 municípios da orla aparecem neste período.') + ' Local aproximado, pela internet do celular.</p>' +
+    html += '<section class="cartao"><h2>Onde o QR Code está sendo aberto</h2><p class="sub">' + (zero ? (zero === 1 ? '1 dos 20 municípios da orla ainda não aparece' : zero + ' dos 20 municípios da orla ainda não aparecem') + ' neste período.' : 'Todos os 20 municípios da orla aparecem neste período.') + ' Local aproximado, pela internet do celular; quando a pessoa informa a praia, vale a resposta dela.</p>' +
       '<div class="ondecol"><div><div class="mapa">' + mapa(porMun) + '</div><p class="chave"><span><i></i>Quanto maior o círculo, mais acessos</span><span><i class="q"></i>Municípios da orla</span></p></div>' +
       '<div>' + barras(naOrla, '', 200) + (interior ? '<p class="vazio">Outros municípios do estado: ' + vezes(interior) + '.</p>' : '') + '</div></div>' +
       tabela(['Município', 'Acessos'], porMun.map(function (p) { return [p.r, num(p.n)]; })) + '</section>';
+
+    html += secaoPraias(ls, total);
 
     /* quem */
     var idi = agrupa(ls, function (l) { return lingua(l.idioma); }), sem2 = soma(ls.filter(function (l) { return !l.idioma; }));
@@ -192,8 +245,8 @@
   function notas(ini) {
     return '<section class="notas"><h2>Como ler este painel</h2>' +
       '<p>O QR Code está no ar desde ' + fmt(NO_AR, { day: 'numeric', month: 'long', year: 'numeric' }) + (ini && !EXEMPLO ? ', mas a contagem começou em ' + fmt(ini, { day: 'numeric', month: 'long', year: 'numeric' }) : ', mas a contagem só começou depois') + '. Os acessos anteriores não foram registrados e não aparecem aqui.</p>' +
-      '<p>O local é aproximado: no Wi-Fi do hotel costuma acertar a cidade; nos dados móveis pode mostrar a cidade da operadora, muitas vezes a capital. Todos os banners usam o mesmo QR Code, então não dá para saber de qual hotel veio cada acesso.</p>' +
-      '<p>Cada visita conta uma vez, mesmo que a pessoa navegue por várias telas. Não são guardados nome, telefone, endereço IP nem GPS.</p></section>';
+      '<p>O local é aproximado: no Wi-Fi do hotel costuma acertar a cidade; nos dados móveis pode mostrar a cidade da operadora, muitas vezes a capital. A praia e a zona só aparecem quando a própria pessoa informa no site, então representam uma parte dos acessos. Todos os banners usam o mesmo QR Code, então não dá para saber de qual hotel veio cada acesso.</p>' +
+      '<p>Cada visita conta uma vez, mesmo que a pessoa navegue por várias telas. Não são guardados nome, telefone, endereço IP nem a posição exata: da localização, só o nome da praia ou do bairro.</p></section>';
   }
 
   /* ── dica ao passar o mouse, tocar ou focar ── */
@@ -209,6 +262,7 @@
   alvo.addEventListener('focusin', mostra); alvo.addEventListener('pointerleave', function () { dica.hidden = true; });
   alvo.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-dias]'); if (b) { dias = +b.dataset.dias; desenha(); alvo.querySelector('[data-dias="' + dias + '"]').focus(); }
+    var z = ev.target.closest('[data-zona]'); if (z) { zona = z.dataset.zona; desenha(); alvo.querySelector('[data-zona="' + zona + '"]').focus({ preventScroll: true }); }
     if (ev.target.id === 'tentar') carrega();
   });
   document.getElementById('imprimir').addEventListener('click', function () { window.print(); });
@@ -220,7 +274,7 @@
 
   /* ── dados ── */
   function recebe(r) {
-    dados = { agora: r.agora, linhas: r.linhas.map(function (l) { return { dia: l[0], hora: l[1], idioma: l[2], ap: l[3], pais: l[4], uf: l[5], cidade: l[6], cel: l[7], volta: l[8], local: l[9], n: l[10] }; }) };
+    dados = { agora: r.agora, linhas: r.linhas.map(function (l) { return { dia: l[0], hora: l[1], idioma: l[2], ap: l[3], pais: l[4], uf: l[5], cidade: l[6], cel: l[7], volta: l[8], local: l[9], n: l[10], praia: l[11] || '', pcid: l[12] || '', zona: l[13] || '', bairro: l[14] || '', como: l[15] || '' }; }) };
     desenha();
   }
   function falha(t, botao) { alvo.innerHTML = '<p class="aviso">' + t + (botao ? '<br><button type="button" id="tentar">Tentar de novo</button>' : '') + '</p>'; }

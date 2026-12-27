@@ -1,6 +1,7 @@
 /* Rio Beach Safe: contagem anônima de acessos.
    Envia UMA linha por visita: idioma escolhido, idioma e tipo do aparelho e região
-   aproximada. Não envia nome, IP nem GPS. Nunca interfere na página.
+   aproximada. Se a pessoa informar a praia (js/praia.js), envia também o nome dela.
+   Não envia nome, IP nem coordenadas. Nunca interfere na página.
    Precisa carregar ANTES do app.js, para ver se o aparelho já tinha visitado o site.
    Aparelhos da equipe: abrir o site uma vez com ?equipe=1 para não entrar na conta
    (e ?equipe=0 para voltar a contar). */
@@ -14,12 +15,28 @@
     if (qs.get('equipe') === '0') localStorage.removeItem('rbs-equipe');
     if (!URL_COLETOR || nav.webdriver && !window.RBS_TESTE) return;
     if (/\/previa\//.test(location.pathname)) return;
-    if (localStorage.getItem('rbs-equipe') || sessionStorage.getItem('rbs-contado')) return;
+    if (localStorage.getItem('rbs-equipe')) return;
+    // Código sorteado só para esta visita: liga a praia informada depois à linha já gravada.
+    var visita = sessionStorage.getItem('rbs-visita') || Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    sessionStorage.setItem('rbs-visita', visita);
+    var enviado = !!sessionStorage.getItem('rbs-contado');
+    function mandar(o) {
+      var corpo = JSON.stringify(o), foi = false;
+      try { foi = nav.sendBeacon && nav.sendBeacon(URL_COLETOR, new Blob([corpo], { type: 'text/plain;charset=UTF-8' })); } catch (e) { /* tenta fetch */ }
+      if (!foi) fetch(URL_COLETOR, { method: 'POST', body: corpo, mode: 'no-cors', keepalive: true }).catch(function () {});
+    }
+    // Resposta à pergunta da praia: vai junto com a visita ou, se ela já foi gravada, completa a linha.
+    window.RBS_RESPONDER = function (r) {
+      if (!enviado) { d.praia = r; pedirEnvio(); }
+      else mandar({ k: 'rbs-1efe1335fb966cdf', v: visita, tipo: 'praia', praia: r });
+    };
+    if (enviado) return;
 
-    var inicio = Date.now(), enviado = false, geoPronta = false, querEnviar = false;
+    var inicio = Date.now(), geoPronta = false, querEnviar = false;
     var escolheuAgora = false;
     var d = {
       k: 'rbs-1efe1335fb966cdf',
+      v: visita,
       t: new Date().toISOString(),
       l: (qs.get('l') || '').slice(0, 40),
       lang: qs.get('lang') || '',
@@ -35,10 +52,7 @@
       if (enviado) return;
       enviado = true;
       try { sessionStorage.setItem('rbs-contado', '1'); localStorage.setItem('rbs-visto', '1'); } catch (e) { /* modo privado */ }
-      var corpo = JSON.stringify(d);
-      var foi = false;
-      try { foi = nav.sendBeacon && nav.sendBeacon(URL_COLETOR, new Blob([corpo], { type: 'text/plain;charset=UTF-8' })); } catch (e) { /* tenta fetch */ }
-      if (!foi) fetch(URL_COLETOR, { method: 'POST', body: corpo, mode: 'no-cors', keepalive: true }).catch(function () {});
+      mandar(d);
     }
     // Espera a região chegar (no máximo 4 s desde a abertura) e então envia.
     function pedirEnvio() { querEnviar = true; if (geoPronta) enviar(); }

@@ -80,6 +80,12 @@ td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .notas p{margin:0 0 8px;max-width:78ch}
 #dica{position:fixed;z-index:9;pointer-events:none;background:var(--tinta);color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.4;max-width:260px}
 #dica b{display:block;font-size:15px}
+.cartao h3{margin:18px 0 8px;font-size:15px;font-weight:700}.cartao h3.mais{margin-top:22px}
+.zonas{margin-bottom:14px}.zonas b{font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+.mapa.cid{background:#d5e7f2}.mapa.cid text{font-size:calc(21px*var(--e));stroke-width:calc(4px*var(--e))}.mapa.cid .bolha{stroke-width:calc(2px*var(--e))}.mapa.cid .mun{stroke-width:calc(.9px*var(--e))}
+.mapa .mun.z{fill:#f3d58c}
+.mapa .bolha.ba,.chave i.ba{fill:#5d6b77;background:#5d6b77}
+@media(max-width:860px){.mapa.cid text{font-size:calc(34px*var(--e));stroke-width:calc(6px*var(--e))}}
 @media(max-width:860px){
   .par,.ondecol{grid-template-columns:minmax(0,1fr)}
   .fatos{grid-template-columns:1fr 1fr}
@@ -98,7 +104,7 @@ td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff;font-size:12px}
   .topo{background:#fff;color:var(--tinta);padding:0 0 8px}.faixa{border-color:var(--vermelho)}
-  .acoes,.periodo button:not([aria-pressed=true]),details,#dica{display:none!important}
+  .acoes,.periodo:not(.zonas) button:not([aria-pressed=true]),details,#dica{display:none!important}
   main{padding:0 1px;gap:10px;max-width:none;zoom:.78}
   .cartao,.fatos{border:1px solid var(--fio);break-inside:avoid}
   .par{grid-template-columns:1fr 1fr}.ondecol{grid-template-columns:1.2fr 1fr}

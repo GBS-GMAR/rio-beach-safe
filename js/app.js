@@ -157,6 +157,7 @@
         <span class="call-txt"><b>${esc(tx('menu.call193.title'))}</b><span>${esc(tx('menu.call193.sub'))}</span></span>
       </a>
       <a class="app193" href="${appStoreLink()}" target="_blank" rel="noopener">📲 ${esc(u.install193)}</a>
+      ${window.RBS_PRAIA ? window.RBS_PRAIA.html(lang) : ''}
       ${footer()}`;
   }
 
