@@ -22,6 +22,17 @@ main{max-width:1240px;margin:0 auto;padding:20px 8px 48px;display:grid;gap:16px}
 main>*{min-width:0}
 .aviso{background:var(--cartao);border-radius:12px;padding:32px 24px;text-align:center;margin:0;font-size:17px}
 .aviso button{margin-top:14px;background:var(--dado);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700}
+.entrar h1{margin:0 0 8px;font-size:24px;line-height:1.25}
+.entrar p{margin:0}
+.entrar .recado{margin-bottom:8px;font-weight:700;color:var(--vermelho)}
+#google{display:flex;justify-content:center;min-height:44px;margin:20px 0;color-scheme:light}
+.entrar .nota{max-width:34em;margin:auto;font-size:14px;color:var(--tinta2)}
+.entrar a{color:var(--dado)}
+.politica{max-width:46em;margin:0 auto;padding:28px 24px}
+.politica.cartao h1{margin:0 0 12px;font-size:26px;line-height:1.25}
+.politica.cartao h2{margin:22px 0 4px;font-size:17px}
+.politica p{margin:0;font-size:16px;line-height:1.6}
+.politica .data{margin-top:24px;font-size:14px;color:var(--tinta2)}
 .exemplo{background:#fff3c9;border:2px solid #d9a900;border-radius:12px;padding:12px 16px;margin:0;font-weight:600}
 .periodo{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .periodo button{background:var(--cartao);border:1px solid var(--base);border-radius:8px;padding:8px 14px;font-weight:600;min-height:40px}
@@ -104,7 +115,7 @@ td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff;font-size:12px}
   .topo{background:#fff;color:var(--tinta);padding:0 0 8px}.faixa{border-color:var(--vermelho)}
-  .acoes,.periodo:not(.zonas) button:not([aria-pressed=true]),details,#dica{display:none!important}
+  .acoes,.quem,.periodo:not(.zonas) button:not([aria-pressed=true]),details,#dica{display:none!important}
   main{padding:0 1px;gap:10px;max-width:none;zoom:.78}
   .cartao,.fatos{border:1px solid var(--fio);break-inside:avoid}
   .par{grid-template-columns:1fr 1fr}.ondecol{grid-template-columns:1.2fr 1fr}

@@ -1,11 +1,13 @@
 /* Painel de acessos do Rio Beach Safe. Lê os números somados do coletor
-   (window.RBS_COLETOR) com a chave que vem depois do # no link. */
+   (window.RBS_COLETOR) com a chave que vem depois do # no link e o login do Google. */
 (function () {
   'use strict';
   var NO_AR = '2026-10-17';             // dia em que o site entrou no ar
   var alvo = document.getElementById('painel'), dica = document.getElementById('dica');
   var dados = null, dias = 30, zona = '';
   var EXEMPLO = window.RBS_EXEMPLO || null;   // só existe na demonstração local, nunca no site
+
+  var CLIENTE = window.RBS_CLIENTE || '1011558683455-a4vg23shqpnq4pa66ilk8kvc1td6ouva.apps.googleusercontent.com';   // ID do login Google (não é segredo)
 
   /* ── ajudas ── */
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -176,7 +178,7 @@
     }).join('') + '<span>Atualizado em ' + new Date(dados.agora).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }) + '</span></div>';
 
     if (!todas.length) {
-      alvo.innerHTML = html + '<p class="aviso">Nenhum acesso registrado ainda. O primeiro aparece aqui assim que alguém abrir o QR Code.</p>' + notas(null);
+      alvo.innerHTML = html + '<p class="aviso">Nenhum acesso registrado ainda. O primeiro aparece aqui assim que alguém abrir o QR Code.</p>' + secaoQuem() + notas(null);
       return;
     }
 
@@ -240,7 +242,14 @@
 
     var loc = agrupa(ls, function (l) { return l.local; });
     if (loc.length) html += '<section class="cartao"><h2>Por local do banner</h2><p class="sub">Só banners com QR Code próprio do local.</p>' + barras(loc.slice(0, 40), '', 220) + '</section>';
-    alvo.innerHTML = html + notas(inicioCont);
+    alvo.innerHTML = html + secaoQuem() + notas(inicioCont);
+  }
+  // Só chega preenchido para o dono do painel (quem decide é o coletor).
+  function secaoQuem() {
+    if (!dados.quem) return '';
+    var hora = function (i) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(i)); };
+    return '<section class="cartao quem"><h2>Quem abriu este painel</h2><p class="sub">Só você vê esta lista. Aqui ficam as 200 visitas mais recentes; na planilha ficam todas.</p><div class="rola"><table><tr><th>Entrou</th><th>Última atividade</th><th>Nome</th><th>E-mail</th><th>Aparelho</th></tr>' +
+      dados.quem.map(function (q) { return '<tr>' + [hora(q[0]), hora(q[1]), q[2], q[3], q[4]].map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div></section>';
   }
   function notas(ini) {
     return '<section class="notas"><h2>Como ler este painel</h2>' +
@@ -274,21 +283,54 @@
 
   /* ── dados ── */
   function recebe(r) {
-    dados = { agora: r.agora, linhas: r.linhas.map(function (l) { return { dia: l[0], hora: l[1], idioma: l[2], ap: l[3], pais: l[4], uf: l[5], cidade: l[6], cel: l[7], volta: l[8], local: l[9], n: l[10], praia: l[11] || '', pcid: l[12] || '', zona: l[13] || '', bairro: l[14] || '', como: l[15] || '' }; }) };
+    dados = { agora: r.agora, quem: r.quem, linhas: r.linhas.map(function (l) { return { dia: l[0], hora: l[1], idioma: l[2], ap: l[3], pais: l[4], uf: l[5], cidade: l[6], cel: l[7], volta: l[8], local: l[9], n: l[10], praia: l[11] || '', pcid: l[12] || '', zona: l[13] || '', bairro: l[14] || '', como: l[15] || '' }; }) };
     desenha();
   }
   function falha(t, botao) { alvo.innerHTML = '<p class="aviso">' + t + (botao ? '<br><button type="button" id="tentar">Tentar de novo</button>' : '') + '</p>'; }
-  function carrega() {
+  // Ficha do login guardada neste aparelho: guarda() lê, guarda(x) grava, guarda(null) apaga.
+  var naTela = null;
+  function guarda(v) {
+    if (v !== undefined) naTela = v;
+    try {
+      if (v === undefined) return naTela || localStorage.getItem('rbs-painel');
+      if (v) localStorage.setItem('rbs-painel', v); else localStorage.removeItem('rbs-painel');
+    } catch (e) { /* modo privado: vale só enquanto a página estiver aberta */ }
+    return naTela;
+  }
+  var sair = document.getElementById('sair');
+  sair.addEventListener('click', function () { guarda(null); if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); entrar(''); });
+  function entrar(recado) {
+    dados = null; sair.hidden = true;
+    alvo.innerHTML = '<section class="aviso entrar"><h1>Entre para ver o painel</h1>' + (recado ? '<p class="recado" role="alert">' + recado + '</p>' : '') +
+      '<p>Use a sua conta Google.</p><div id="google"><span>Carregando o botão do Google…</span></div>' +
+      '<p class="nota">Ao entrar, seu nome, seu e-mail e o horário do acesso ficam registrados para a coordenação do projeto. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p></section>';
+    function botao() {
+      var g = document.getElementById('google'); if (!g) return;
+      google.accounts.id.initialize({ client_id: CLIENTE, callback: function (r) { alvo.innerHTML = '<p class="aviso">Carregando os acessos…</p>'; carrega(r.credential); } });
+      g.innerHTML = ''; google.accounts.id.renderButton(g, { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'rectangular', locale: 'pt-BR', width: 280 });
+    }
+    if (window.google && google.accounts) return botao();
+    var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = botao;
+    s.onerror = function () { falha('Não foi possível abrir o login do Google. Confira a internet e tente de novo.', true); };
+    document.head.appendChild(s);
+  }
+  function carrega(cred) {
     if (EXEMPLO) return recebe(EXEMPLO);
     var chave = decodeURIComponent(location.hash.slice(1));
     if (!chave) return falha('Este painel só abre com o link completo. Peça o link a quem coordena o projeto.');
     if (!window.RBS_COLETOR) return falha('A contagem de acessos ainda não foi ligada.');
-    fetch(window.RBS_COLETOR + '?chave=' + encodeURIComponent(chave)).then(function (r) { return r.json(); }).then(function (r) {
-      if (r.erro) return falha('Este link não vale mais. Peça o link atual a quem coordena o projeto.');
+    var ficha = guarda();
+    if (!cred && !ficha) return entrar('');
+    fetch(window.RBS_COLETOR, { method: 'POST', body: JSON.stringify({ k: 'rbs-1efe1335fb966cdf', tipo: 'painel', chave: chave, cred: cred || '', ficha: cred ? '' : ficha, mobile: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 1 : 0 }) }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.erro === 'login') { guarda(null); return entrar(cred ? 'O Google não confirmou este login. Tente de novo.' : 'Seu acesso expirou. Entre de novo.'); }
+      if (r.erro === 'chave') return falha('Este link não vale mais. Peça o link atual a quem coordena o projeto.');
+      if (r.erro) throw new Error(r.erro);
+      if (r.ficha) guarda(r.ficha);
+      sair.hidden = false; sair.title = r.pessoa.email;
       recebe(r);
     }).catch(function () { if (!dados) falha('Não foi possível buscar os números. Confira a internet e tente de novo.', true); });
   }
-  addEventListener('hashchange', carrega);
+  addEventListener('hashchange', function () { carrega(); });
   setInterval(function () { if (!document.hidden && !EXEMPLO && dados) carrega(); }, 300000);
   carrega();
 })();
