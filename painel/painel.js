@@ -303,7 +303,9 @@
     dados = null; sair.hidden = true;
     alvo.innerHTML = '<section class="aviso entrar"><h1>Entre para ver o painel</h1>' + (recado ? '<p class="recado" role="alert">' + recado + '</p>' : '') +
       '<p>Use a sua conta Google.</p><div id="google"><span>Carregando o botão do Google…</span></div>' +
-      '<p class="nota">Ao entrar, seu nome, seu e-mail e o horário do acesso ficam registrados para a coordenação do projeto. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p></section>';
+      '<p class="nota">Ao entrar, seu nome, seu e-mail e o horário do acesso ficam registrados para a coordenação do projeto. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>' +
+      // No iPhone, o atalho aberto como app separado pode bloquear a janela do Google.
+      (navigator.standalone ? '<p class="nota" id="atalho" style="margin-top:12px">Se o login não abrir por este ícone, apague o atalho e crie de novo pelo Safari com a opção "Abrir como App da Web" desligada.</p>' : '') + '</section>';
     function botao() {
       var g = document.getElementById('google'); if (!g) return;
       google.accounts.id.initialize({ client_id: CLIENTE, callback: function (r) { alvo.innerHTML = '<p class="aviso">Carregando os acessos…</p>'; carrega(r.credential); } });
